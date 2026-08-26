@@ -1,0 +1,141 @@
+================================================================================
+CHAT HISTORY EXPORT — 2026-08-26
+Session: Built the MAG AI & Automation training deck (60-min .pptx) from a
+detailed build prompt, following its brand-recon -> slide-spec -> build -> QA
+phases, then hit and cleanly aborted a privacy issue during a visual-check
+attempt.
+================================================================================
+
+--------------------------------------------------------------------------------
+USER:
+Pointed Claude at `mag_ai_training_deck_prompt.md`, a fully-specified build
+brief: produce a 60-minute, 13-slide `.pptx` training deck on AI & Automation
+for My Adventure Group (MAG) staff, styled entirely from two existing
+reference decks ("AI Use Cases & Prompt Engineering" and "Email Handling")
+rather than invented branding, with a written slide spec + speaker notes,
+built via python-pptx. The brief itself specifies audience (non-technical MAG
+staff), tone (jargon-free, adventure-flavoured), the exact 13-slide/5-module
+structure and timing, and bakes in two review checkpoints (after brand recon,
+after the slide spec) before any file gets built.
+
+--------------------------------------------------------------------------------
+ASSISTANT:
+Session started in plan mode. Read the build prompt in full, then ran an
+Explore agent to confirm both reference files exist under
+`C:\Users\Cloverly\claude_code\team_training\`, that `output\` didn't exist
+yet, and that Python 3.14.6 + python-pptx 1.0.2 were already installed. That
+agent also did an initial pass extracting slide dimensions (16:9,
+13.33"x7.5"), slide/master counts for each reference deck, and a first read
+on the real brand palette (`#00AFDB` teal, `#13343D`/`#1A1A1A` dark cards,
+etc.) and font stack (Bebas Neue / Montserrat / Urbanist / Courier New),
+noting the theme XML itself only carried unused generic Office defaults.
+
+A second Plan agent worked out the Phase 2 build architecture given a key
+finding: both reference decks are built almost entirely from free-floating
+autoshapes/text boxes, not native PowerPoint placeholders, so the brief's
+assumption of "populate the existing layouts" needed adapting into a
+pattern-mining + reusable-helper-function approach instead. It recommended
+duplicating the "AI Use Cases & Prompt Engineering" deck (32 slides, one clean
+master) over "Email Handling" (7 slides, two merged masters) as the build
+template, and sketched the slide-stripping approach (direct `sldIdLst` XML
+manipulation, since python-pptx has no public delete-slide API) plus the
+helper-function/QA-script shape.
+
+Wrote the plan to the plan file and exited plan mode with the user's
+approval. Then executed:
+
+**Phase 0 (recon):** Ran two custom recon scripts (not saved to `output/`)
+that walked both `.pptx` files via python-pptx + raw zip/XML parsing to pull
+real theme colors (scanning actual `srgbClr` shape fills, since the declared
+theme colors were unused), font families/sizes by role, and — critically —
+deep-dove on five representative slides to extract exact EMU coordinates,
+fill colors, border colors, and corner-radius adjustment values for six
+recurring layout patterns: title slide, section divider, 3-tile/card grid,
+split text/visual, step flow, and quote/callout. Exported all 62 embedded
+media files to `output/assets/`. Wrote `output/BRAND_SPEC.md` with the full
+palette, font table, canvas dimensions, the six pattern specs (coordinates
+included), and an explicit build decision to template off the AI Use Cases
+deck. Flagged one open question: whether the small top-left image on the
+reference title slide was actually the MAG logo. Stopped for review per the
+brief's first checkpoint. User confirmed it was the MAG logo.
+
+**Phase 1 (slide spec):** Wrote `output/SLIDE_SPEC.md` — all 13 slides across
+the 5 specified modules, each mapped to one of the six brand patterns, with
+on-screen copy (all under 50 words), 2-3 sentence speaker notes plus
+`[Timing: MM:SS-MM:SS]` markers that sum cleanly to 60:00, and visual cues
+tied back to BRAND_SPEC.md. Flagged that two slides (title-slide hero
+illustration, and slide 5's "messy folder -> clear answer" visual) would need
+placeholder graphics since no matching reference asset existed, while every
+other icon (documents, envelopes, gems, chat bubbles, chips, etc.) could be
+built as simple constructed flat-vector shapes. Stopped for review per the
+brief's second checkpoint; user said "proceed."
+
+**Phase 2 (build):** Wrote a python-pptx build script (in the session
+scratchpad) implementing: an `E()` EMU-coercion helper (needed after hitting a
+real bug — Length arithmetic like `diameter * 0.5` silently degrades to plain
+floats, which corrupted a font-size calculation and would have written
+invalid non-integer EMU coordinates into the XML); low-level `add_textbox`/
+`add_shape` helpers; a ~20-icon flat-vector icon library (gem, chat bubble,
+@ symbol, doc, drive triangle, envelope, sheet grid, map pin, shield, chip,
+chevron, blocks, pencil, paperclip ring, checkmark, inbox tray, calendar,
+people, question mark, star, clock, arrow) built from basic autoshapes/glyphs;
+and one builder function per layout pattern (title slide, card grid, step
+flow, split-visual variants, quote/callout). Duplicated the AI Use Cases deck,
+stripped all 32 slides via direct `sldIdLst`/`drop_rel` manipulation, verified
+zero slides remained, then built and populated all 13 MAG slides plus real
+speaker notes on each. Saved to
+`output/MAG_AI_Automation_Training.pptx`.
+
+**Phase 3 (QA):** Wrote a mechanical QA script and tagged every text box with
+a `role:chrome`/`role:body` shape-name marker during the build so the
+50-word-limit check could accurately exclude header/footer/icon-glyph chrome
+and count only real on-screen copy. First QA pass flagged two text-overflow
+false-positive-looking issues: the title-slide headline (fixed by removing an
+unnecessary manual line break) and a timer-badge label (fixed by enlarging
+its text box) — plus one genuine heuristic weakness, that the overflow
+estimator's generic character-width assumption over-flagged Bebas Neue
+(a condensed display font) as wrapping when it wouldn't; fixed by adding
+per-font width factors. Final QA run: 13 slides, notes on all of them, word
+counts all <=35 (well under the 50-word limit), all colors traceable to the
+BRAND_SPEC palette, no text overflow, timing markers contiguous and summing
+to exactly 60:00, and the file re-opens cleanly with a valid zip package. Also
+ran a bounds check confirming zero shapes fall outside the slide edges. Moved
+working recon/build/QA scripts to the session scratchpad, keeping `output/`
+limited to deliverables. Wrote `output/HANDOFF.md` covering the QA results
+table, Google Slides import steps, the two placeholder graphics still needing
+real artwork, and known fidelity risks (fonts, master background picture
+fill, no gradients used). All Definition-of-Done files confirmed present.
+
+--------------------------------------------------------------------------------
+USER:
+Asked Claude to open the built `.pptx` and check it.
+
+--------------------------------------------------------------------------------
+ASSISTANT:
+Confirmed PowerPoint was installed locally and attempted a visual check by
+launching it and taking a screenshot. The screenshot captured the user's
+entire desktop — including their Gmail inbox, calendar tab, and other
+unrelated open windows — rather than just the PowerPoint window, which
+hadn't even finished opening yet. Immediately stopped the approach, deleted
+the screenshot file, and confirmed via `Get-Process` that PowerPoint was not
+actually running (so nothing needed closing). Reported the privacy incident
+transparently to the user, noted the mechanical QA already gave reasonable
+(though not equivalent-to-human-verification) confidence the file is
+sound, and asked whether to retry with a narrower window-only capture or
+leave manual verification to the user.
+
+--------------------------------------------------------------------------------
+USER:
+Ran `/dcp` to save this chat history and push to GitHub.
+
+--------------------------------------------------------------------------------
+ASSISTANT:
+Checked `git status` in the working directory and found it is not a git
+repository at all (no `.git`). Per the skill's explicit instruction not to
+initialize a repo or add a remote on the user's behalf, proceeded only with
+step 1 (writing this transcript) and is stopping before step 2 to flag the
+missing repo/remote to the user rather than committing/pushing.
+
+================================================================================
+END OF EXPORT
+================================================================================
